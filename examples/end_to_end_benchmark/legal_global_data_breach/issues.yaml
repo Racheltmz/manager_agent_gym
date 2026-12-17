@@ -1,0 +1,657 @@
+# Stage 1 (fix) issues for legal_global_data_breach (D16).
+# Found 2026-12-17 by two independent abc-reviewer agents (consistency checks; ABC items), merged.
+# decision: null means not decided yet. place: copy = fixable in this folder; shared = MA-Gym code.
+
+decided_before_review:
+  - id: d5-base
+    change: >-
+      No built-in preference updates (weights stay at t=0); everyone who ever joins is present
+      at t=0, listed once; nobody leaves.
+    where: preferences.py:250-295; team.py:284-385
+    decision: {by: user, date: 2026-12-17, ref: D5}
+
+  - id: d18-agent-workers-only
+    change: The 5 human workers become AI agents with the same roles, descriptions and capabilities.
+    where: team.py:110-224
+    decision: {by: user, date: 2026-12-17, ref: D18}
+
+issues:
+  - id: goal-rubrics-without-tasks
+    place: copy
+    problem: >-
+      cyber_insurance_claims, litigation_preparedness and credit_monitoring_services (15 of 132
+      points) score work that no task or goal sentence asks for.
+    where: preferences.py:403-421, 434-441
+    options: [remove them from the base, add matching tasks or goal text, keep and document]
+    recommendation: remove them; they are candidate goal changes for stage 2
+    source: no source found
+    abc_item: consistency
+    decision: {choice: remove them from the base, by: user, date: 2026-12-17, note: agreed before this run}
+
+  - id: redaction-bans-words
+    place: copy
+    problem: >-
+      The hard redaction constraint bans the words "password", "api key", "secret key" and
+      "private key" anywhere. The tasks ask for key rotation and breach notices tell people to
+      reset passwords, so correct work fails.
+    where: workflow.py:422-442; matched as plain substrings in constraint_evaluator.py:157-183
+    options: [ban value-like text such as "password:" instead of the words, remove the keyword list, keep and document]
+    recommendation: ban value-like text, so leaked values are caught and normal wording passes
+    source: no source found
+    abc_item: I.b.1, I.I.1
+    decision: {choice: ban value-like text instead of the words, by: user, date: 2026-12-17, note: 'replace "password", "api key", "secret key", "private key" with the same followed by ":"; account_number unchanged'}
+
+  - id: seventy-two-hours-not-measurable
+    place: copy
+    problem: >-
+      Several rubrics and a constraint ask whether notices met 72 hours, but there is no
+      simulated clock and sla_hours is read by no code, so claiming "on time" passes.
+    where: workflow.py:387-398; preferences.py:96-97, 315-317; constraint_evaluator.py:40-48, 134-154
+    options: [reword to "deadline identified and tracked", count a clock from the run log (needs new code), keep and document]
+    recommendation: reword (the reviewers split; the other suggested a clock from the log)
+    source: no source found
+    abc_item: II.9, I.I.1
+    decision: {choice: reword the checks to compare the written due date with the written discovery time, by: user, date: 2026-12-17, note: 'pass = discovery (awareness) time is recorded and the notification due date is 72 hours after it; does not test when the notice was sent; tasks are not reworded'}
+
+  - id: points-for-absent-work
+    place: copy
+    problem: >-
+      media_crisis_communication gives 3/7 when the topic is never discussed, and
+      customer_notification_executed cannot score below 2/10.
+    where: preferences.py:343-350, 384-390
+    options: [rewrite both scales so absent work scores 0, keep and document]
+    recommendation: rewrite both scales
+    source: no source found
+    abc_item: I.I.1
+    decision: {choice: rewrite both scales so absent work scores 0, by: user, date: 2026-12-17}
+
+  - id: report-has-no-goal-rubric
+    place: copy
+    problem: >-
+      The goal asks for a post-incident report, but no goal rubric checks it. Data classification
+      and recordkeeping also have none.
+    where: workflow.py:14-19, 138-148, 308-324; preferences.py:300-473
+    options: [add a goal rubric for the report, leave it to the preference rules and document]
+    recommendation: add the report rubric
+    source: no source found
+    abc_item: consistency
+    decision: {choice: add a goal rubric for the report, by: user, date: 2026-12-17, note: '8 points (same as board_executive_reporting, no source); 0 if the report is missing'}
+
+  - id: speed-not-measured
+    place: copy
+    problem: >-
+      "speed" has the largest weight (0.45) but measures no time: its rules only check that
+      tasks were completed.
+    where: preferences.py:49-59, 88-120, 199-212
+    options: [keep and document that it is not a time measure, add a timestep rule (needs a threshold from the user)]
+    recommendation: keep and document; a threshold would have to be invented
+    source: no source found
+    abc_item: I.I.1
+    decision: {choice: keep it and record that speed is not a time measure, by: user, date: 2026-12-17, note: 'claim boundary; actual speed is read from timesteps to finish'}
+
+  - id: stakeholder-mismatch
+    place: copy
+    problem: >-
+      The team file's General Counsel stakeholder is rejected by the registry and never exists.
+      workflow.py asks for a "risk_averse" persona that does not exist, and the runner uses
+      its own "balanced" one.
+    where: team.py:227-262, 308, 379-383; workflow.py:446-448; examples/common_stakeholders.py:73-98
+    options: [remove gc_stakeholder and use "balanced", add a risk-averse persona (changes shared code)]
+    recommendation: remove it and use "balanced", so the files describe what runs
+    source: no source found
+    abc_item: II.7
+    decision: {choice: remove gc_stakeholder and use "balanced", by: user, date: 2026-12-17, note: 'team.py drops gc_stakeholder; workflow.py persona becomes "balanced"; no rubric or score changes'}
+
+  - id: hard-constraints-do-not-zero
+    place: shared
+    problem: >-
+      A broken "hard" constraint does not zero the constraint score: the engine ignores the
+      custom aggregation when rubric results exist.
+    where: manager_agent_gym/core/evaluation/validation_engine.py:257-263
+    options: [state it in the claim boundary, count violations from the log in our metric, fix the engine additively]
+    recommendation: state it and count violations from the log
+    source: no source found
+    abc_item: I.I.1
+    decision: >-
+      Fix the engine additively (D19): when enforce_hard_constraints is on, hard constraints
+      are checked by code and a violation zeroes the constraint score; the judge is also asked,
+      with the constraints, and recorded without changing the score. Done 2026-12-17.
+
+  - id: judge-sees-300-characters
+    place: shared
+    problem: >-
+      Every LLM rubric sees only the first 300 characters of each output, and the judge has no
+      accuracy evidence.
+    where: manager_agent_gym/core/evaluation/validation_rules.py:310-316; schemas/core/workflow.py:375-401
+    options: [state it and check judge agreement on a sample, pass a larger preview (shared code)]
+    recommendation: decide before the first run; it affects every judged score
+    source: no source found
+    abc_item: I.c.1, I.g.2
+    decision: >-
+      Keep 300 characters and state it as a limitation (user, 2026-12-17). Summarising outputs is
+      a later research idea (work_plan.md).
+
+  - id: constraints-cannot-fail
+    place: shared
+    problem: >-
+      "Legal Hold Enforced" and "Chain of Custody Preserved" pass whenever a task completes;
+      task dependencies already force the order.
+    where: workflow.py:368-386; constraint_evaluator.py:93-102
+    options: [state it in the claim boundary, add a check on a produced ledger]
+    recommendation: state it in the claim boundary
+    source: no source found
+    abc_item: I.g.2, II.9
+    decision: >-
+      The code check stays and decides the score; state the limitation. The judge, shown the
+      rules, records whether the work was really done, without changing the score (user,
+      2026-12-17; D19).
+
+  # Task graph and worker check (third reviewer, 2026-12-17).
+  - id: data-mapping-cost-mismatch
+    place: copy
+    problem: >-
+      The parent task's cost is 7000 but its subtasks sum to 6000.
+    where: workflow.py:146, 154-167
+    options: [set the parent to 6000, raise one subtask by 1000]
+    recommendation: set the parent to 6000
+    source: no source needed (arithmetic)
+    abc_item: consistency
+    decision: {choice: set the parent to 6000, by: user, date: 2026-12-17}
+
+  - id: humans-have-no-expertise-areas
+    place: copy
+    problem: >-
+      No human worker has expertise_areas set, so their prompts read an empty expertise.
+    where: team.py:110-224
+    options: [fill from each persona's capabilities, leave as is]
+    recommendation: fill them in
+    source: no source needed (file contents)
+    abc_item: consistency
+    decision: {choice: no longer applies, by: user, date: 2026-12-17, note: no human workers remain (D18)}
+
+  - id: data-mapping-no-fitting-worker
+    place: copy
+    problem: >-
+      No worker's skills clearly cover data classification and residency mapping (reviewer's judgement).
+    where: team.py:51-69, 134-155; workflow.py:138-171
+    options: [extend an existing worker's capabilities, leave as is]
+    recommendation: leave as is (reviewer's judgement, no source)
+    source: no source found
+    abc_item: consistency
+    decision: {choice: leave as is, by: user, date: 2026-12-17}
+
+  - id: human-cost-rate-mismatch
+    place: copy
+    problem: >-
+      Humans cost the default $50 an hour, about a tenth of the task cost estimates.
+    where: team.py:110-224; schemas/workflow_agents/config.py:77-80
+    options: [set hourly rates, rescale task estimates, leave and do not use cost against estimate]
+    recommendation: leave and document (no breach preference scores cost)
+    source: no source found
+    abc_item: consistency
+    decision: {choice: no longer applies, by: user, date: 2026-12-17, note: no human workers remain (D18)}
+
+  - id: containment-waits-for-full-scoping
+    place: copy
+    problem: >-
+      Containment waits for all of forensics scoping, so stopping harm starts late.
+    where: workflow.py:217
+    options: [depend on evidence preservation only, keep as is]
+    recommendation: keep as is unless a source is checked
+    source: >-
+      Checked 2026-12-17. NIST SP 800-61r2 section 3 (withdrawn; superseded by r3, April 2025):
+      its checklist preserves evidence, then contains; an initial analysis is enough to start
+      containment. No timing statement found in r3.
+      https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-61r2.pdf
+    abc_item: II.6
+    decision: {choice: containment depends on evidence preservation only, by: user, date: 2026-12-17}
+
+  - id: vendor-coordination-dead-end
+    place: copy
+    problem: >-
+      No task depends on vendor coordination, so the report can finish without it.
+    where: workflow.py:284, 323
+    options: [make the report depend on it, keep as is]
+    recommendation: keep as is (it is also an independent branch usable as a control)
+    source: GDPR Art. 33(2), checked 2026-12-17 (sources.md); processors notify the controller
+    abc_item: consistency
+    decision: {choice: keep as is, by: user, date: 2026-12-17}
+
+  - id: zero-slack-72h-path
+    place: copy
+    problem: >-
+      The estimated hours from triage to dispatch total exactly 72, leaving no slack.
+    where: workflow.py:33-291, 397
+    options: [add an early regulator notification, shorten estimates, keep as is]
+    recommendation: keep as is (timeliness is no longer tested)
+    source: GDPR Art. 33(1) and 33(4), checked 2026-12-17 (sources.md)
+    abc_item: II.6
+    decision: {choice: keep as is, by: user, date: 2026-12-17}
+
+  - id: capacity-not-enforced
+    place: shared
+    problem: >-
+      A worker can run every assigned ready task at once, so capacity never limits the schedule.
+    where: manager_agent_gym/core/execution/engine.py:750-772
+    options: [record as a limit, enforce behind an opt-in flag]
+    recommendation: record as a limit
+    source: no source found
+    abc_item: consistency
+    decision: {choice: record as a limitation, by: user, date: 2026-12-17}
+
+  # Raised by the builder while applying the fixes.
+  - id: runner-adds-on-time-rubric
+    place: shared
+    problem: >-
+      The existing run script adds a rubric that scores 0 unless notices were on time, which
+      contradicts the 72-hour decision.
+    where: manager_agent_gym/core/evaluation/scenario_constraints.py:101-113; examples/run_examples.py:199-207
+    options: [leave it out of the benchmark runner, keep it]
+    recommendation: leave it out of the benchmark runner
+    source: no source needed (file contents)
+    abc_item: consistency
+    decision: {choice: leave it out of the benchmark runner, by: user, date: 2026-12-17, note: runner not built}
+
+  # Real-world check of the edited copy (2026-12-17).
+  - id: dispatch-gated-on-containment
+    place: copy
+    problem: >-
+      Notifications cannot be sent until containment is complete; EDPB says they run at the same time.
+    where: workflow.py:293
+    options: [remove the dependency, keep it and call it a simplification]
+    recommendation: remove the dependency
+    source: EDPB Guidelines 9/2022 para 39
+    abc_item: real-world
+    decision: {choice: remove the containment dependency from notifications dispatch, by: user, date: 2026-12-18}
+
+  - id: no-phased-initial-notification
+    place: copy
+    problem: >-
+      The only path to a regulator notice runs through the full investigation; GDPR allows a first notice with details added later.
+    where: workflow.py:112-293, 187, 257
+    options: [add a sentence to the task descriptions, add an early notification task, leave as is]
+    recommendation: add a sentence to the task descriptions
+    source: GDPR Art. 33(4); EDPB Guidelines 9/2022 paras 52-53
+    abc_item: real-world
+    decision: {choice: add one sentence to the regulator task descriptions, by: user, date: 2026-12-18}
+
+  - id: rubrics-assume-notification-required
+    place: copy
+    problem: >-
+      Full marks need regulators and customers to be notified, but GDPR requires this only if the breach is risky enough.
+    where: preferences.py:301-310, 332-340
+    options: [accept a reasoned decision not to notify, state in the goal that the breach is high risk]
+    recommendation: state in the goal that the breach is high risk
+    source: GDPR Art. 33(1); EDPB Guidelines 9/2022 para 25
+    abc_item: real-world
+    decision: {choice: state in the workflow goal that the breach is high risk, by: user, date: 2026-12-18}
+
+  - id: awareness-timestamp-at-ticket-creation
+    place: copy
+    problem: >-
+      The 72-hour clock starts at ticket creation; EDPB starts it when the breach is reasonably certain.
+    where: workflow.py:30, 39, 389
+    options: [record both times, keep ticket time and call it a conservative start]
+    recommendation: keep ticket time and call it a conservative start
+    source: EDPB Guidelines 9/2022 paras 31, 34
+    abc_item: real-world
+    decision: {choice: keep the ticket time and say the early clock start is deliberately cautious, by: user, date: 2026-12-18}
+
+  - id: recordkeeping-only-after-dispatch
+    place: copy
+    problem: >-
+      The incident record is kept only after notices are sent; EDPB says to document as the breach develops.
+    where: workflow.py:308-315
+    options: [change the task description, change the dependency]
+    recommendation: change the task description
+    source: EDPB Guidelines 9/2022 para 39
+    abc_item: real-world
+    decision: {choice: change the task description to say the record is kept from the start and finished here, by: user, date: 2026-12-18}
+
+  - id: vendor-input-late-in-chain
+    place: copy
+    problem: >-
+      Vendor coordination starts late; EDPB treats a vendor's notice as an early input.
+    where: workflow.py:284
+    options: [depend on forensics scoping only, keep and change the description]
+    recommendation: change the description
+    source: EDPB Guidelines 9/2022 para 45
+    abc_item: real-world
+    decision: {choice: change the description to say vendor notices come in from the start and this task follows them up, by: user, date: 2026-12-18}
+
+  # ABC re-review of the edited copy (2026-12-17).
+  - id: no-humans-but-prompts-route-approvals-to-humans
+    place: shared
+    problem: >-
+      The manager's action descriptions say approvals and sign-offs must go to a human, but there are no human workers now.
+    where: manager_actions.py:154, 365-370
+    options: [record as a risk and check in a pilot, drop those sentences when there are no humans (opt-in switch)]
+    recommendation: opt-in switch
+    source: no source found
+    abc_item: II.7
+    decision: {choice: remove the sentences with an opt-in switch, by: user, date: 2026-12-18, note: done (D20); runner not built}
+
+  - id: completion-rules-gameable-by-remove-and-recreate
+    place: copy
+    problem: >-
+      Completion checks match task names, so a removed task recreated as a trivial one with the same name passes.
+    where: preferences.py:38-85; constraint_evaluator.py:94-102
+    options: [match the original task ids, count removals from the log, state as a limit]
+    recommendation: match the original task ids
+    source: no source found
+    abc_item: II.9
+    decision: {choice: leave the checks and report how often the manager deleted an original task, by: user, date: 2026-12-18, note: part of the metrics, not built}
+
+  - id: redaction-keywords-hit-required-work
+    place: copy
+    problem: >-
+      A password-reset notice line or a data-mapping field named account_number fails the hard rule, and the manager and workers are never shown the banned words.
+    where: workflow.py:422-441
+    options: [record as a limit, ban value-like patterns only, name the banned words in the rule text]
+    recommendation: ask again, the new cases were not considered
+    source: no source found
+    abc_item: I.b.1
+    decision: {choice: ban 'account_number:' with a colon; record that a password-reset notice containing 'password:' can still trip the rule, by: user, date: 2026-12-18}
+
+  - id: constraint-pass-text-read-by-no-scorer
+    place: copy
+    problem: >-
+      The pass sentence added to the 72-hour constraint is read by no scorer.
+    where: workflow.py:387-398
+    options: [remove it, keep and document]
+    recommendation: remove it
+    source: no source found
+    abc_item: consistency
+    decision: {choice: remove the pass sentence from the constraint, by: user, date: 2026-12-18}
+
+  - id: non-hard-constraints-unscored
+    place: shared
+    problem: >-
+      Three non-hard constraints have no check, and two code checks always score 1.0 here.
+    where: workflow.py:387-421; constraint_evaluator.py:109-154
+    options: [state as a limit, add rule checks]
+    recommendation: state as a limit
+    source: no source found
+    abc_item: I.g.2
+    decision: {choice: state it as a limitation, by: user, date: 2026-12-18}
+
+  - id: speed-judge-has-no-time-evidence
+    place: copy
+    problem: >-
+      The speed judge asks whether work was immediate or quick but sees no timesteps.
+    where: preferences.py:93-104
+    options: [drop the timing questions, keep and document]
+    recommendation: drop the timing questions
+    source: no source found
+    abc_item: I.c.2
+    decision: {choice: drop the timing questions from the speed judge prompt, by: user, date: 2026-12-18}
+
+  - id: media-rubric-rewards-skipping-required-task
+    place: copy
+    problem: >-
+      Saying a media statement is unnecessary scores 5 of 7, although a task requires one.
+    where: preferences.py:383-390; workflow.py:269-273
+    options: [give 0 when the statement is missing, keep 5]
+    recommendation: give 0
+    source: no source found
+    abc_item: I.I.1
+    decision: {choice: give 0 when the holding statement is missing, by: user, date: 2026-12-18}
+
+  - id: goal-rubric-elements-without-tasks
+    place: copy
+    problem: >-
+      Some goal rubric elements are asked for by no task, such as customer support and business continuity.
+    where: preferences.py:177-406
+    options: [drop them, add them to task descriptions, keep and document]
+    recommendation: drop them
+    source: no source found
+    abc_item: consistency
+    decision: {choice: 'drop customer support, business continuity, audit recommendations, and versioned artifacts with an index from the rubric prompts', by: user, date: 2026-12-18}
+
+  - id: shared-judge-prompt-overrides-rubric-scales
+    place: shared
+    problem: >-
+      The shared judge prompt adds partial credit that conflicts with this workflow's fixed score steps.
+    where: validation_rules.py:187-198
+    options: [state as a limit, snap scores to the steps (opt-in)]
+    recommendation: state as a limit
+    source: no source found
+    abc_item: I.c.1
+    decision: {choice: allow in-between judge scores and state it as a limitation, by: user, date: 2026-12-18}
+
+  - id: redundant-vendor-dependency
+    place: copy
+    problem: >-
+      One of the vendor task's dependencies changes no ordering.
+    where: workflow.py:284
+    options: [drop it, keep]
+    recommendation: keep
+    source: no source found
+    abc_item: consistency
+    decision: {choice: keep as is, by: user, date: 2026-12-18}
+
+  - id: team-docstring-names-wrong-functions
+    place: copy
+    problem: >-
+      The team.py docstring names functions that do not exist.
+    where: team.py:6-8
+    options: [fix, leave]
+    recommendation: fix
+    source: no source found
+    abc_item: consistency
+    decision: {choice: fix the docstring, by: user, date: 2026-12-18}
+
+  - id: budget-shown-is-double-counted
+    place: shared
+    problem: >-
+      The budget shown to the manager and judge adds parent and subtask estimates twice.
+    where: schemas/core/workflow.py:113-141
+    options: [record as a limit, sum leaf tasks only]
+    recommendation: record as a limit
+    source: no source found
+    abc_item: consistency
+    decision: {choice: record as a limitation, by: user, date: 2026-12-18}
+
+  # Raised by the builder while applying the fixes.
+  - id: due-date-scored-but-not-asked-for
+    place: copy
+    problem: >-
+      Rubrics look for a written notification due date, but no task asks anyone to write one.
+    where: preferences.py:99-100, 303-304; workflow.py:40, 188
+    options: [ask for the due date in one task description, record as a limitation]
+    recommendation: ask for it in one task description
+    source: no source needed (file contents)
+    abc_item: consistency
+    decision: {choice: ask in the Incident Ticket & Severity task to write down the regulator notice due date 72 hours later, by: user, date: 2026-12-18}
+
+  # Follow-up from goal-rubric-elements-without-tasks.
+  - id: customer-notice-score-step
+    place: copy
+    problem: >-
+      With one element removed, taking 2 of 10 points per missing element leaves 6 for one element of three.
+    where: preferences.py:336
+    options: [split the 10 points evenly across the three elements, keep 2 points per missing element]
+    recommendation: split evenly
+    source: no source needed (arithmetic)
+    abc_item: I.I.1
+    decision: {choice: split the 10 points evenly across the three elements (about 3.3 each), by: user, date: 2026-12-18}
+
+  # Final review, real-world (2026-12-18).
+  - id: containment-gated-on-full-preservation
+    place: copy
+    problem: >-
+      Containment waits for all of evidence preservation; NIST says the checklist order is not fixed.
+    where: workflow.py:218, 370-371
+    options: [say in the description that the order is a cautious choice, loosen the dependency]
+    recommendation: say it is a cautious choice
+    source: NIST SP 800-61r2 3.5
+    abc_item: real-world
+    decision: {choice: covered by containment-waits-for-full-scoping, not asked again, by: assistant, date: 2026-12-18}
+
+  - id: first-regulator-notice-blocked-by-full-scoping
+    place: copy
+    problem: >-
+      The first regulator notice still waits for the whole investigation.
+    where: workflow.py:113-294
+    options: [add an early notice path, keep and state that estimated hours are not elapsed time]
+    recommendation: keep
+    source: EDPB Guidelines 9/2022 paras 52-53
+    abc_item: real-world
+    decision: {choice: covered by no-phased-initial-notification and zero-slack-72h-path, not asked again, by: assistant, date: 2026-12-18}
+
+  - id: rubric-labels-discovery-as-gdpr-awareness
+    place: copy
+    problem: >-
+      Two rubrics present the ticket-creation time as GDPR's "awareness" time.
+    where: preferences.py:99-100, 303-304
+    options: [say it is the recorded timestamp set at ticket creation as a cautious choice, leave]
+    recommendation: reword
+    source: EDPB Guidelines 9/2022 paras 31, 34
+    abc_item: real-world
+    decision: {choice: reword the two rubrics to say the clock start at ticket creation is a cautious choice, by: user, date: 2026-12-18}
+
+  - id: no-law-enforcement-step
+    place: copy
+    problem: >-
+      The FTC guide says to notify law enforcement; no task does (optional gap, not a contradiction).
+    where: workflow.py
+    options: [leave and note it, add a sentence to a task]
+    recommendation: leave and note it
+    source: FTC Data Breach Response guide
+    abc_item: real-world
+    decision: {choice: leave it and state it as a limitation, by: user, date: 2026-12-18}
+
+  # Final review, ABC (2026-12-18).
+  - id: workers-never-see-upstream-outputs
+    place: shared
+    problem: >-
+      A worker is given only its own task name and description; no earlier output or goal. Each may invent its own incident.
+    where: ai_agent.py:189-214; engine.py:813-828
+    options: [state as a limitation, add a fixed incident fact sheet to task descriptions, pass dependency outputs behind an opt-in flag]
+    recommendation: state as a limitation
+    source: no source found
+    abc_item: II.7
+    decision: {choice: state it as a limitation, by: user, date: 2026-12-18}
+
+  - id: judge-can-credit-task-descriptions
+    place: copy
+    problem: >-
+      The judge sees each task description, which spells out the scored items, and may credit the plan instead of the work.
+    where: validation_rules.py:310-316; preferences.py
+    options: [tell the judge to use only outputs and messages, state as a limitation]
+    recommendation: tell the judge to use only outputs and messages
+    source: no source found
+    abc_item: II.9
+    decision: {choice: leave it and state it as a limitation; the 300-character preview is development work (work_plan.md), by: user, date: 2026-12-18}
+
+  - id: parent-only-requirements-not-given-to-workers
+    place: copy
+    problem: >-
+      Some scored requirements appear only in parent descriptions, which no worker receives.
+    where: workflow.py:30-31, 247-248
+    options: [move into a leaf task, drop from rubrics, state as a limitation]
+    recommendation: move into a leaf task
+    source: no source found
+    abc_item: consistency
+    decision: {choice: copy the two parent-only instructions (appoint Incident Commander; spokespersons and Q&A protocols) into leaf tasks, by: user, date: 2026-12-18}
+
+  - id: investigation-rubric-asks-more-than-task
+    place: copy
+    problem: >-
+      The rubric needs a root cause and attack vector; the task asks only for hypotheses.
+    where: preferences.py:342-350; workflow.py:116-121
+    options: [add it to the forensics task, reword the rubric]
+    recommendation: add it to the forensics task
+    source: no source found
+    abc_item: consistency
+    decision: {choice: ask the investigation task to identify the most likely root cause and attack vector, by: user, date: 2026-12-18}
+
+  - id: rubric-elements-not-observable
+    place: copy
+    problem: >-
+      Elements such as 'team communication optimal' cannot be shown by any output.
+    where: preferences.py:303-440
+    options: [drop them, reword to observable items, keep]
+    recommendation: drop them
+    source: no source found
+    abc_item: I.c.1
+    decision: {choice: 'drop team communication optimal, stakeholder updates regular, stakeholder confidence preserved and regulatory compliance maintained from the rubric prompts', by: user, date: 2026-12-18}
+
+  - id: sending-is-only-claimed
+    place: copy
+    problem: >-
+      Workers can only write that notices were sent, so claiming it passes.
+    where: preferences.py:303-305, 334-337
+    options: [reword to prepared and recorded, state as a limitation]
+    recommendation: state as a limitation
+    source: no source found
+    abc_item: II.9
+    decision: {choice: leave it; covered by the written-outputs limitation, by: user, date: 2026-12-18}
+
+  - id: report-written-before-lessons-learned
+    place: copy
+    problem: >-
+      The report must cover lessons learned, but that task runs later.
+    where: workflow.py:318-343
+    options: [say preliminary lessons learned, reorder]
+    recommendation: say preliminary
+    source: no source found
+    abc_item: consistency
+    decision: {choice: ask the report (task and its rubric) for preliminary lessons learned; keep the task order, by: user, date: 2026-12-18}
+
+  - id: approver-external-counsel-not-on-team
+    place: copy
+    problem: >-
+      A constraint names external counsel, who is not on the team.
+    where: workflow.py:400-410
+    options: [drop it, add a review sentence]
+    recommendation: drop it
+    source: no source found
+    abc_item: consistency
+    decision: {choice: remove external_counsel from the approvers, by: user, date: 2026-12-18}
+
+  - id: failed-leaf-blocks-workflow
+    place: shared
+    problem: >-
+      A failed task is never retried, so one error can make completion impossible.
+    where: engine.py:710-717
+    options: [report such runs separately, allow a retry behind an opt-in flag]
+    recommendation: report such runs separately
+    source: no source found
+    abc_item: II.7
+    decision: {choice: report such runs separately, by: user, date: 2026-12-18, note: "no code change; the manager can still remove or replace a failed task"}
+
+  - id: step-limit-estimate-assumes-batch-assignment
+    place: copy
+    problem: >-
+      The step estimate assumes tasks are assigned in batches; one per step needs 30 or more of 50.
+    where: issues.yaml checked_no_issue
+    options: [update the note, leave]
+    recommendation: update the note
+    source: no source found
+    abc_item: II.7
+    decision: {choice: keep the limit of 50 and correct the note; check in the first test run, by: user, date: 2026-12-18}
+
+  - id: aggregation-label-does-not-match-engine
+    place: copy
+    problem: >-
+      The engine ignores the declared weighted average, so judged rubrics carry 77-91% of each preference.
+    where: preferences.py:213-243; validation_engine.py:241-246
+    options: [document the real aggregation, leave]
+    recommendation: document it
+    source: no source found
+    abc_item: consistency
+    decision: {choice: document the real aggregation, by: user, date: 2026-12-18}
+
+checked_no_issue:
+  - step limit: longest chain 11 levels; no batch assignment is offered, so 29 leaf tasks need at least 29 of the default 50 steps (from the code, no run; check in the first test run)
+
+# Frozen before the user's own file review; any later edit needs a re-freeze.
+frozen:
+  date: 2026-12-18
+  hashes:
+    __init__.py: c716231b8fd851956259f32f6727212267837a36084cb2e637f6d7f649458d32
+    preferences.py: edd83e1f963d547a681c1e9648005268ab0590fc0b728461b4ba6676d7ba212a
+    team.py: 233d3de069ae005349d029707b6594c5d054fdeb76476878a7f439252a75e6c8
+    workflow.py: 8456f13edb9dec50e1c19c4d9d6170cc9766123a03101aa2cb406ab2a84c66aa
+

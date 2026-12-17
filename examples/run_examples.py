@@ -30,6 +30,7 @@ configure_library_logging(logging.INFO)
 
 
 import asyncio
+import re
 from datetime import datetime
 import argparse
 from manager_agent_gym.core.execution.engine import WorkflowExecutionEngine
@@ -77,6 +78,23 @@ def create_evaluator_to_measure_goal_achievement(name: str) -> Evaluator:
     return SCENARIOS[name].create_evaluator_to_measure_goal_achievement() #type: ignore
 
 
+def output_label(workflow_name: str, variant: str | None = None) -> str:
+    """Output folder label for a run: the workflow name, plus `__<variant>` for a variant run.
+
+    Runs write to `<output_dir>/<label>/run_seed_<n>/`, so a variant run that reused the plain
+    workflow name would write over the baseline's files. No variant returns the plain name, so
+    existing runs are unchanged. The label only names the folder; it applies no change itself.
+    """
+    if variant is None:
+        return workflow_name
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", variant) or ".." in variant:
+        raise ValueError(
+            f"Invalid variant label {variant!r}: use letters, digits, '_', '-' or '.', "
+            "starting with a letter or digit"
+        )
+    return f"{workflow_name}__{variant}"
+
+
 async def run_demo(
     offline_run_dir: str | None = None,
     workflow_name: str = "icaap",
@@ -88,8 +106,12 @@ async def run_demo(
     restore_from_snapshot: str | None = None,
     restore_timestep: int | None = None,
     rerun_suffix: str = "_rerun",
+    variant: str | None = None,
 ):
-    """Run a workflow end-to-end with shared config."""
+    """Run a workflow end-to-end with shared config.
+
+    `variant` is an optional label for the output folder (see `output_label`); default None.
+    """
 
     # 1. Create workflow
     print(f"📋 Creating {workflow_name.upper()} workflow...")
@@ -135,7 +157,7 @@ async def run_demo(
     communication_service = CommunicationService()
 
     # 8. Execution engine
-    label = workflow_name
+    label = output_label(workflow_name, variant)
 
     # Modify output directory for re-evaluation runs to avoid overwriting original results
     rerun_base_output_dir = base_output_dir
@@ -349,6 +371,13 @@ if __name__ == "__main__":
         default=1,
         help="Number of random seeds to run sequentially (seed, seed+1, ...).",
     )
+    parser.add_argument(
+        "--variant",
+        dest="variant",
+        default=None,
+        help="Optional label for a variant run; outputs go to <output_dir>/<workflow>__<variant>/ "
+        "so they cannot overwrite the baseline's folder (default: none, plain workflow name).",
+    )
     args = parser.parse_args()
 
     async def _run_multi_seed() -> None:
@@ -371,6 +400,7 @@ if __name__ == "__main__":
                 restore_from_snapshot=args.restore_from_snapshot,
                 restore_timestep=args.restore_timestep,
                 rerun_suffix=args.rerun_suffix,
+                variant=args.variant,
             )
 
     asyncio.run(_run_multi_seed())

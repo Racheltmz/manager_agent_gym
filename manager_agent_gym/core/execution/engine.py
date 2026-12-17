@@ -122,6 +122,7 @@ class WorkflowExecutionEngine:
         reward_aggregator: BaseRewardAggregator[object] | None = None,
         reward_projection: RewardProjection[object] | None = None,
         skip_llm_judge: bool = False,
+        enforce_hard_constraints: bool = False,
         team_awareness: bool = False,
         restart_on_reassign: bool = False,
         log_manager_context: bool = True,
@@ -162,6 +163,7 @@ class WorkflowExecutionEngine:
             reward_projection=reward_projection,
             seed=self.seed,
             skip_llm_judge=skip_llm_judge,
+            enforce_hard_constraints=enforce_hard_constraints,
         )
 
         self.communication_service = (

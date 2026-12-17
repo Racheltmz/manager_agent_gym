@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1520 1032" width="1520" height="1032" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#b91c1c"/></marker>
+<style>
+.box{fill:#f8fafc;stroke:#94a3b8;stroke-width:1.4}
+.new{fill:#fef2f2;stroke:#b91c1c;stroke-width:1.6;stroke-dasharray:6 4}
+.h{font-size:15px;font-weight:700;fill:#0f172a}
+.s{font-size:12.5px;fill:#1e293b}
+.ex{font-size:12px;fill:#475569;font-style:italic}
+.n{font-size:12px;font-weight:700;fill:#fff;text-anchor:middle}
+.lab{font-size:11.5px}
+.col{font-size:14px;font-weight:700;fill:#334155}
+</style>
+</defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="30" y="34" style="font-size:22px;font-weight:700;fill:#0f172a">MA-Gym scenario files: where changes can be injected</text>
+<text x="30" y="58" class="s">Example annotations are from marketing_campaign. Based on examples/end_to_end_examples/&lt;workflow&gt;/, examples/scenarios.py, examples/run_examples.py and the engine code (read 2026-11-04).</text>
+<text class="col" x="30" y="96">1. Scenario files (one folder per workflow)</text>
+<text class="col" x="545" y="96">2. Wiring</text>
+<text class="col" x="1000" y="96">3. At run time</text>
+<rect class="box" x="30" y="112" width="450" height="156" rx="8"/>
+<text class="h" x="42" y="138">workflow.py</text>
+<text class="s" x="42" y="160">create_workflow() returns the Workflow:</text>
+<text class="s" x="42" y="177">- workflow_goal (text), task names and descriptions</text>
+<text class="s" x="42" y="194">- task dependencies (the task graph)</text>
+<text class="s" x="42" y="211">- hard and soft constraints</text>
+<text class="ex" x="42" y="233">Example, marketing_campaign: 16 tasks, depth 7. Messaging</text>
+<text class="ex" x="42" y="250">House has 14 downstream tasks, Paid Media Activation has 3.</text>
+<circle cx="453" cy="132" r="12" fill="#15803d"/><text class="n" x="453" y="137">1</text>
+<rect class="box" x="30" y="282" width="450" height="190" rx="8"/>
+<text class="h" x="42" y="308">preferences.py</text>
+<text class="s" x="42" y="330">create_preferences(): the initial weights</text>
+<text class="s" x="42" y="347">create_preference_update_requests(): a list of (timestep, new</text>
+<text class="s" x="42" y="364">weights)</text>
+<text class="s" x="42" y="381">create_evaluator_to_measure_goal_achievement(): goal rubrics,</text>
+<text class="s" x="42" y="398">LLM-judged</text>
+<text class="ex" x="42" y="420">Example: performance .45, brand .25, compliance .20,</text>
+<text class="ex" x="42" y="437">accessibility .10. Changes at t=20 and t=45, no reason</text>
+<text class="ex" x="42" y="454">recorded.</text>
+<circle cx="423" cy="302" r="12" fill="#b45309"/><text class="n" x="423" y="307">2</text>
+<circle cx="453" cy="302" r="12" fill="#b45309"/><text class="n" x="453" y="307">3</text>
+<rect class="box" x="30" y="486" width="450" height="139" rx="8"/>
+<text class="h" x="42" y="512">team.py</text>
+<text class="s" x="42" y="534">create_team_timeline(): {timestep: [(add or remove, agent,</text>
+<text class="s" x="42" y="551">reason)]}</text>
+<text class="s" x="42" y="568">The t=0 adds are the starting team</text>
+<text class="ex" x="42" y="590">Example: 6 agents at t=0, 26 later join/leave entries. Out of</text>
+<text class="ex" x="42" y="607">scope; must be off in the base.</text>
+<circle cx="453" cy="506" r="12" fill="#15803d"/><text class="n" x="453" y="511">4</text>
+<rect class="new" x="30" y="639" width="450" height="165" rx="8"/>
+<text class="h" x="42" y="665">NEW: context file (proposed, your idea for A4)</text>
+<text class="s" x="42" y="687">A separate Python file in the workflow folder:</text>
+<text class="s" x="42" y="704">- use-case story: who, why, constraints (supports the</text>
+<text class="s" x="42" y="721">justification)</text>
+<text class="s" x="42" y="738">- change menu: payload, anchor task and state, affected tasks,</text>
+<text class="s" x="42" y="755">reason</text>
+<text class="s" x="42" y="772">- manager-facing text: what the manager is told, if anything</text>
+<text class="s" x="42" y="789">(A5)</text>
+<circle cx="453" cy="659" r="12" fill="#b91c1c"/><text class="n" x="453" y="664">8</text>
+<rect class="box" x="545" y="112" width="395" height="165" rx="8"/>
+<text class="h" x="557" y="138">scenarios.py: ScenarioSpec</text>
+<text class="s" x="557" y="160">5 callables: create_workflow, create_preferences,</text>
+<text class="s" x="557" y="177">create_team_timeline,</text>
+<text class="s" x="557" y="194">create_preference_update_requests (may be None), goal</text>
+<text class="s" x="557" y="211">evaluator.</text>
+<text class="s" x="557" y="228">Base no-change switch (A2): leave the preference</text>
+<text class="s" x="557" y="245">updates out (None) and return an empty team timeline</text>
+<text class="s" x="557" y="262">after t=0.</text>
+<circle cx="913" cy="132" r="12" fill="#15803d"/><text class="n" x="913" y="137">5</text>
+<rect class="box" x="545" y="291" width="395" height="182" rx="8"/>
+<text class="h" x="557" y="317">run_examples.py: builds the run</text>
+<text class="s" x="557" y="339">- team timeline: AgentRegistry.schedule_agent_add /</text>
+<text class="s" x="557" y="356">remove</text>
+<text class="s" x="557" y="373">- stakeholder = create_stakeholder_agent(preferences)</text>
+<text class="s" x="557" y="390">- stakeholder.apply_weight_updates(update requests)</text>
+<text class="s" x="557" y="407">- evaluators: defaults + goal rubrics + scenario</text>
+<text class="s" x="557" y="424">constraints</text>
+<text class="s" x="557" y="441">- engine(max_timesteps, timestep_end_callbacks)</text>
+<text class="s" x="557" y="458">Changes fire by timestep only.</text>
+<rect class="new" x="545" y="487" width="395" height="97" rx="8"/>
+<text class="h" x="557" y="513">Environment changes: no hook today</text>
+<text class="s" x="557" y="535">MA-Gym has no environment events. A change would have</text>
+<text class="s" x="557" y="552">to be expressed as an edit to a task description, a</text>
+<text class="s" x="557" y="569">resource or a worker config.</text>
+<circle cx="913" cy="507" r="12" fill="#b91c1c"/><text class="n" x="913" y="512">9</text>
+<rect class="box" x="1000" y="112" width="490" height="114" rx="8"/>
+<text class="h" x="1012" y="138">Engine: one manager action per timestep</text>
+<text class="s" x="1012" y="160">timestep_end_callbacks(ctx): ctx has the workflow, task states and</text>
+<text class="s" x="1012" y="177">the timestep.</text>
+<text class="s" x="1012" y="194">Candidate anchor: a callback could fire a change when task X</text>
+<text class="s" x="1012" y="211">reaches a state (inferred, not tested).</text>
+<circle cx="1463" cy="132" r="12" fill="#b45309"/><text class="n" x="1463" y="137">10</text>
+<rect class="box" x="1000" y="262" width="490" height="114" rx="8"/>
+<text class="h" x="1012" y="288">Stakeholder agent</text>
+<text class="s" x="1012" y="310">- preference timeline {timestep: weights}, used for scoring</text>
+<text class="s" x="1012" y="327">- replies to the manager are canned ("My priorities remain as</text>
+<text class="s" x="1012" y="344">discussed...") and suggestions are generic</text>
+<text class="s" x="1012" y="361">- the weights never appear in its messages (checked in the code)</text>
+<circle cx="1463" cy="282" r="12" fill="#b91c1c"/><text class="n" x="1463" y="287">6</text>
+<rect class="box" x="1000" y="412" width="490" height="114" rx="8"/>
+<text class="h" x="1012" y="438">Manager (CoT)</text>
+<text class="s" x="1012" y="460">Sees: task states and dependencies, agents, constraints, messages,</text>
+<text class="s" x="1012" y="477">stakeholder profile (name, role, static preference summary).</text>
+<text class="s" x="1012" y="494">Cannot see: the current weights. The prompt says to infer them</text>
+<text class="s" x="1012" y="511">"via communication", but the replies carry no weights.</text>
+<circle cx="1463" cy="432" r="12" fill="#b45309"/><text class="n" x="1463" y="437">7</text>
+<rect class="box" x="1000" y="540" width="490" height="80" rx="8"/>
+<text class="h" x="1012" y="566">Scoring</text>
+<text class="s" x="1012" y="588">Preference-weighted rubrics and goal rubrics, mostly LLM-judged.</text>
+<text class="s" x="1012" y="605">No per-task check of the response to a change.</text>
+<path d="M480 190.0 H500 V153.25 H545" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M480 377.0 H512 V194.5 H545" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M480 555.5 H524 V235.75 H545" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M742.5 277 V291" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M940 336.5 H962 V169.0 H1000" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M940 382.0 H962 V319.0 H1000" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M940 427.5 H962 V469.0 H1000" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M1090 376 V412" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M1400 226 V262" stroke="#b91c1c" stroke-width="1.8" fill="none" marker-end="url(#ar)" stroke-dasharray="6 4"/>
+<text class="lab" x="1390" y="248" fill="#b91c1c" text-anchor="end">proposed: a change fired by a task event</text>
+<text class="lab" x="1102" y="398" fill="#475569">canned replies and generic suggestions only</text>
+<path d="M480 663 H978 V354 H1000" stroke="#b91c1c" stroke-width="1.8" fill="none" marker-end="url(#ar)" stroke-dasharray="6 4"/>
+<path d="M480 679 H990 V504 H1000" stroke="#b91c1c" stroke-width="1.8" fill="none" marker-end="url(#ar)" stroke-dasharray="6 4"/>
+<text class="lab" x="490" y="658" fill="#b91c1c">authored stakeholder messages (what happened and why)</text>
+<text class="lab" x="490" y="692" fill="#b91c1c">manager-facing text, if any (A5)</text>
+<text class="h" x="30" y="838">Injection points (numbered chips). Considerations they touch, and status</text>
+<text class="s" x="30" y="858">Green = exists, usable. Amber = exists but limited (timestep-only, static, or untested). Red = gap or new.</text>
+<circle cx="42" cy="882" r="11" fill="#15803d"/><text class="n" x="42" y="886">1</text>
+<text class="s" x="62" y="886"><tspan font-weight="600">workflow.py: static context, task and goal text</tspan> | A4, A7, B1 | exists, usable</text>
+<circle cx="42" cy="908" r="11" fill="#b45309"/><text class="n" x="42" y="912">2</text>
+<text class="s" x="62" y="912"><tspan font-weight="600">preference updates: payload (timestep, weights)</tspan> | B1, B3 | exists; timestep-keyed, no reason</text>
+<circle cx="42" cy="934" r="11" fill="#b45309"/><text class="n" x="42" y="938">3</text>
+<text class="s" x="62" y="938"><tspan font-weight="600">goal rubrics: for goal changes later</tspan> | B1 | exists; LLM-judged</text>
+<circle cx="42" cy="960" r="11" fill="#15803d"/><text class="n" x="42" y="964">4</text>
+<text class="s" x="62" y="964"><tspan font-weight="600">team timeline: join/leave</tspan> | A2 | exists; switch off for the base</text>
+<circle cx="42" cy="986" r="11" fill="#15803d"/><text class="n" x="42" y="990">5</text>
+<text class="s" x="62" y="990"><tspan font-weight="600">ScenarioSpec: base versus variants toggle</tspan> | A2, A3 | exists</text>
+<circle cx="792" cy="882" r="11" fill="#b91c1c"/><text class="n" x="792" y="886">6</text>
+<text class="s" x="812" y="886"><tspan font-weight="600">stakeholder messages: the only channel to the manager</tspan> | A5, B4 | gap: carries no change information</text>
+<circle cx="792" cy="908" r="11" fill="#b45309"/><text class="n" x="792" y="912">7</text>
+<text class="s" x="812" y="912"><tspan font-weight="600">manager observation: static profile only</tspan> | A5 | exists; static</text>
+<circle cx="792" cy="934" r="11" fill="#b91c1c"/><text class="n" x="792" y="938">8</text>
+<text class="s" x="812" y="938"><tspan font-weight="600">context file: story, menu, manager-facing text</tspan> | A4, B7, B8 | new, proposed</text>
+<circle cx="792" cy="960" r="11" fill="#b91c1c"/><text class="n" x="792" y="964">9</text>
+<text class="s" x="812" y="964"><tspan font-weight="600">environment changes</tspan> | B1 (later) | gap</text>
+<circle cx="792" cy="986" r="11" fill="#b45309"/><text class="n" x="792" y="990">10</text>
+<text class="s" x="812" y="990"><tspan font-weight="600">timestep_end_callbacks: anchor to a task event</tspan> | B2, A7 | hook exists; use untested</text>
+</svg>

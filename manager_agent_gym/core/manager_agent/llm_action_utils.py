@@ -6,7 +6,7 @@ without the overhead of a registry class.
 """
 
 from typing import Type, Union
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from ...schemas.execution.manager_actions import BaseManagerAction
 from ...schemas.execution.manager_actions import (
@@ -181,3 +181,69 @@ def get_default_action_classes() -> list[type[BaseManagerAction]]:
         # RequestEndWorkflowAction,
         NoOpAction,
     ]
+
+
+# Action descriptions for teams with AI workers only. The default descriptions send approvals
+# to human agents. These subclasses change the text the model reads and nothing else.
+class _AIOnlyAssignTaskAction(AssignTaskAction):
+    """Assign a ready task to an available, appropriate agent.
+
+    Use when:
+    - A validated task is READY and a matching agent has capacity
+
+    Examples:
+    - Assign "Draft technical memo" to `ai_analyst_1` (READY and cheap to parallelize)
+    - Assign "Generate regulatory filing draft" to `ai_writer` after requirements clarified
+
+    All workers are AI agents. Give approval, review and sign-off tasks to the agent whose role fits.
+    """
+
+    model_config = ConfigDict(title="AssignTaskAction")
+
+
+class _AIOnlyCreateTaskAction(CreateTaskAction):
+    """Create a new actionable task to advance the workflow.
+
+    Use when:
+    - Agents are idle and no READY tasks exist (pipeline gap)
+    - You need explicit artifacts to satisfy constraints or evaluators
+    - You want to introduce approvals/reviews as tasks
+
+    Examples:
+    - Create "Stakeholder approval: v1 solution proposal"
+    - Create "Compliance review: data lineage evidence" to satisfy a hard constraint
+    - Create "Risk register update" to document tradeoffs and decisions
+    """
+
+    model_config = ConfigDict(title="CreateTaskAction")
+
+
+class _AIOnlyDecomposeTaskAction(DecomposeTaskAction):
+    """Break a complex task into smaller subtasks via AI.
+
+    Will return a summary of the decomposition and the subtasks created for the task
+
+    Use when:
+    - A task is too broad or ambiguous
+    - Parallelization would increase throughput
+    - Sequencing benefits from explicit dependencies
+
+    Examples:
+    - Split "Regulatory filing" into "Collect artifacts" -> "Draft sections" -> "Approval"
+    - Split "Model training" into data prep, training, evaluation, and packaging
+    """
+
+    model_config = ConfigDict(title="DecomposeTaskAction")
+
+
+def get_ai_only_action_classes() -> list[type[BaseManagerAction]]:
+    """The default action classes, without the instructions that route work to humans.
+
+    Opt in with ``ChainOfThoughtManagerAgent(..., action_classes=get_ai_only_action_classes())``.
+    """
+    replacements: dict[type[BaseManagerAction], type[BaseManagerAction]] = {
+        AssignTaskAction: _AIOnlyAssignTaskAction,
+        CreateTaskAction: _AIOnlyCreateTaskAction,
+        DecomposeTaskAction: _AIOnlyDecomposeTaskAction,
+    }
+    return [replacements.get(c, c) for c in get_default_action_classes()]

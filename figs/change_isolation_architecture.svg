@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1540 1020" width="1540" height="1020" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+<style>.h{font-size:15px;font-weight:700;fill:#0f172a}.h2{font-size:13px;font-weight:700;fill:#0f172a}.s{font-size:12.5px;fill:#1e293b}.s2{font-size:11.5px;fill:#475569}.n{font-size:11px;font-weight:700;fill:#fff;text-anchor:middle}.lab{font-size:11.5px;fill:#475569}.col{font-size:14px;font-weight:700;fill:#334155}</style></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text class="t" x="30" y="34" style="font-size:22px;font-weight:700;fill:#0f172a">File architecture: how each change is isolated</text>
+<text class="s" x="30" y="58">Built = exists today. Planned = decided in decisions.md (D1, D5, D7, D13, D14, D16), not built yet.</text>
+<text class="col" x="30" y="96">Originals</text>
+<text class="col" x="510" y="96">Benchmark, build and run</text>
+<text class="col" x="1120" y="96">Authoring and rationale</text>
+<rect x="30" y="112" width="430" height="131" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6"/>
+<text class="h" x="42" y="138">Originals (never edited)</text>
+<text class="s" x="42" y="160">examples/end_to_end_examples/&lt;workflow&gt;/</text>
+<text class="s" x="42" y="177">  workflow.py, team.py, preferences.py</text>
+<text class="s" x="42" y="194">Copied once per workflow by /fix-workflow.</text>
+<text class="s" x="42" y="211">A few files are named differently (preference.py).</text>
+<text class="lab" x="30" y="263">Arrow: the originals are copied; nothing ever writes to them.</text>
+<text class="h" x="30" y="303">Legend</text>
+<rect x="30" y="315" width="34" height="18" rx="4" fill="#f0fdf4" stroke="#15803d" stroke-width="1.6"/>
+<text class="s" x="74" y="329">built today</text>
+<rect x="30" y="341" width="34" height="18" rx="4" fill="#fffbeb" stroke="#b45309" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text class="s" x="74" y="355">planned, not built</text>
+<rect x="30" y="367" width="34" height="18" rx="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6"/>
+<text class="s" x="74" y="381">original MA-Gym</text>
+<rect x="510" y="112" width="560" height="357" rx="10" fill="none" stroke="#334155" stroke-width="1.6"/>
+<text class="h" x="522" y="138">examples/end_to_end_benchmark/&lt;workflow&gt;/</text>
+<rect x="522" y="148" width="536" height="88" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="1.6"/>
+<text class="h" x="534" y="170">workflow.py, team.py, preferences.py</text>
+<text class="s" x="534" y="189">The original plus the fixes the user agrees; only the t=0 timeline (D5).</text>
+<text class="s" x="534" y="206">With change records off, this is the no-change run.</text>
+<text class="s" x="534" y="223">Today: one copy, legal_global_data_breach, no fixes applied yet.</text>
+<rect x="522" y="246" width="536" height="56" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="1.6"/>
+<text class="h" x="534" y="268">issues.yaml</text>
+<text class="s" x="534" y="289">Each issue and the user.s decision; file hashes once the workflow is frozen.</text>
+<rect x="522" y="312" width="536" height="145" rx="8" fill="#fffbeb" stroke="#b45309" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text class="h" x="534" y="334">changes.yaml (one per workflow; none written yet)</text>
+<text class="s" x="534" y="355">One record per change:</text>
+<text class="s" x="534" y="372">  id, type (task, goal, preference), target, trigger (task + state)</text>
+<text class="s" x="534" y="389">  message to the manager, scored side</text>
+<text class="s" x="534" y="406">  affected and control tasks, visibility</text>
+<text class="s" x="534" y="423">  justification, source (link and exact sentence), approved</text>
+<text class="s" x="534" y="440">Shared schema check (pydantic), D7.</text>
+<path d="M790 469 V503" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<rect x="510" y="503" width="560" height="191" rx="8" fill="#fffbeb" stroke="#b45309" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text class="h" x="522" y="529">At load and run time (planned, not built)</text>
+<text class="s" x="522" y="551">1. take a fresh copy of the frozen workflow, never the shared one</text>
+<text class="s" x="522" y="568">2. pick the records of the chosen kind; none = the no-change run</text>
+<text class="s" x="522" y="585">3. at each trigger: edit the scored side (and goal text for a goal</text>
+<text class="s" x="522" y="602">    change), message the manager, log the injection</text>
+<text class="s" x="522" y="619">4. a failed injection stops the run with an error</text>
+<rect x="522" y="638" width="172" height="44" rx="6" fill="#fffbeb" stroke="#b45309" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text class="h2" x="530" y="656">preference</text>
+<text class="s2" x="530" y="673">weights (build first)</text>
+<rect x="704" y="638" width="172" height="44" rx="6" fill="#fffbeb" stroke="#b45309" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text class="h2" x="712" y="656">task</text>
+<text class="s2" x="712" y="673">checklist</text>
+<rect x="886" y="638" width="172" height="44" rx="6" fill="#fffbeb" stroke="#b45309" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text class="h2" x="894" y="656">goal</text>
+<text class="s2" x="894" y="673">rubrics + goal text</text>
+<path d="M790 694 V728" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<rect x="510" y="728" width="560" height="131" rx="8" fill="#fffbeb" stroke="#b45309" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text class="h" x="522" y="754">Runner: examples/run_examples.py</text>
+<text class="s" x="522" y="776">--variant &lt;label&gt;: own output folder (built, tested)</text>
+<text class="s" x="522" y="793">a parameter naming the kind (preference, task, goal) picks the changes;</text>
+<text class="s" x="522" y="810">none = the baseline (planned)</text>
+<text class="s" x="522" y="827">a callback fires each change when its anchor task reaches its state</text>
+<text class="s" x="522" y="844">(planned)</text>
+<path d="M790 859 V893" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<rect x="510" y="893" width="560" height="115" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="1.6"/>
+<text class="h" x="522" y="919">Outputs: one folder per variant</text>
+<text class="s" x="522" y="941">&lt;output_dir&gt;/&lt;workflow&gt;/run_seed_N/ : the baseline</text>
+<text class="s" x="522" y="958">&lt;output_dir&gt;/&lt;workflow&gt;__&lt;variant&gt;/run_seed_N/ : each variant; cannot</text>
+<text class="s" x="522" y="975">overwrite the baseline (built)</text>
+<text class="s" x="522" y="992">events.jsonl, one event log per run, D14 (planned)</text>
+<rect x="1120" y="112" width="390" height="345" rx="8" fill="#f0fdf4" stroke="#15803d" stroke-width="1.6"/>
+<text class="h" x="1132" y="138">Authoring: two skills (D16)</text>
+<text class="s" x="1132" y="162">/fix-workflow &lt;name&gt;, once per workflow:</text>
+<text class="s" x="1132" y="179">  ABC reviewer raises issues, user decides,</text>
+<text class="s" x="1132" y="196">  builder applies, user verifies, then freeze.</text>
+<text class="s" x="1132" y="225">/inject-change &lt;name&gt; &lt;type&gt;, once per change:</text>
+<text class="s" x="1132" y="242">  needs a frozen workflow;</text>
+<text class="s" x="1132" y="259">  builder proposes, user picks, builder drafts,</text>
+<text class="s" x="1132" y="276">  ABC and real-world reviewers check,</text>
+<text class="s" x="1132" y="293">  the user approves.</text>
+<text class="s" x="1132" y="322">Only the builder edits.</text>
+<text class="s" x="1132" y="339">Reviewers run on Opus and only raise issues.</text>
+<text class="s" x="1132" y="356">Generation never runs the benchmark.</text>
+<text class="s2" x="1132" y="385">Today: both skills are defined; the first</text>
+<text class="s2" x="1132" y="401">fix run is in progress; no change injected.</text>
+<rect x="1120" y="479" width="390" height="300" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6"/>
+<text class="h" x="1132" y="505">Why each change stays isolated</text>
+<text class="s" x="1132" y="527">1. Originals are never edited; only copied.</text>
+<text class="s" x="1132" y="544">2. Fixes and changes are never made in the</text>
+<text class="s" x="1132" y="561">same step. A change is a record; it never</text>
+<text class="s" x="1132" y="578">rewrites the workflow's .py files.</text>
+<text class="s" x="1132" y="595">3. The no-change run is the same code path</text>
+<text class="s" x="1132" y="612">with nothing applied.</text>
+<text class="s" x="1132" y="629">4. Each run patches a fresh copy, so nothing</text>
+<text class="s" x="1132" y="646">leaks into the next run.</text>
+<text class="s" x="1132" y="663">5. One applier per kind of change.</text>
+<text class="s" x="1132" y="680">6. Each variant writes to its own folder.</text>
+<text class="s" x="1132" y="697">7. A change's justification and source stay</text>
+<text class="s" x="1132" y="714">with its record. The manager sees only the</text>
+<text class="s" x="1132" y="731">authored message.</text>
+<path d="M460 177 H510" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M1120 172 H1070" stroke="#475569" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<text class="lab" x="1095" y="164" text-anchor="middle">writes</text>
+</svg>

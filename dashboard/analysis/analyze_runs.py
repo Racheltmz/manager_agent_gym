@@ -1,6 +1,6 @@
 """
 Error analysis for the team-based non-stationarity / open ad-hoc teamwork
-diagnostic suite (see scripts/run_all.sh).
+diagnostic suite (run with scripts/run.sh).
 
 For each (workflow, manager_mode) run this script:
   1. Re-derives the ground-truth team timeline from the scenario's own
@@ -25,7 +25,7 @@ Prints a per-condition summary table and writes
 <outputs>/<mode>/<workflow>/run_*/summary.json with the full structured results
 (<outputs> is dashboard/outputs, or $MAG_OUTPUTS_DIR).
 
-Usage (after running scripts/run_all.sh):
+Usage (after running scripts/run.sh):
     python dashboard/analysis/analyze_runs.py
 """
 
@@ -59,7 +59,7 @@ def discover_workflows() -> list[str]:
     if not names:
         raise SystemExit(
             f"No workflow output directories found under {OUT_ROOT}. "
-            "Run scripts/run_all.sh first, or pass --workflows explicitly."
+            "Run scripts/run.sh first, or pass --workflows explicitly."
         )
     return sorted(names)
 
@@ -397,7 +397,7 @@ def analyze_run(workflow_name: str, manager_mode: str, seed: int | None) -> RunA
 
     run_dir = find_run_dir(workflow_name, manager_mode, seed)
     if run_dir is None:
-        analysis.notes.append("no run directory found — run scripts/run_all.sh first")
+        analysis.notes.append("no run directory found — run scripts/run.sh first")
         return analysis
 
     analysis.run_dir = str(run_dir)

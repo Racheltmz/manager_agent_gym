@@ -21,6 +21,7 @@ from ...schemas.evaluation.success_criteria import (
 from ...schemas.core.workflow import Workflow
 from ...schemas.preferences.preference import PreferenceWeights
 from ..evaluation.validation_rules import WorkflowValidationRule
+from .constraint_evaluator import hard_constraints_enforced
 from ..common.logging import logger
 from uuid import UUID
 from ...schemas.preferences.evaluation import (
@@ -82,10 +83,15 @@ class ValidationEngine:
         reward_aggregator: BaseRewardAggregator[object] | None = None,
         reward_projection: RewardProjection[object] | None = None,
         skip_llm_judge: bool = False,
+        enforce_hard_constraints: bool = False,
     ) -> None:
         # When True, rubrics that need an LLM judge (llm_prompt, no evaluator_function) are not
         # scheduled; rule-based rubrics still run. Their owners aggregate to 0.0.
         self.skip_llm_judge: bool = bool(skip_llm_judge)
+        # When True, a workflow evaluator's `hard_constraints_enforced` rubric is checked by
+        # code, and a 0 there zeroes the evaluator (an errored rubric does not). Its LLM judge
+        # still runs, shown the constraints, as `hard_constraints_judge`: recorded, not scored.
+        self.enforce_hard_constraints: bool = bool(enforce_hard_constraints)
         self._rubric_semaphore: asyncio.Semaphore = asyncio.Semaphore(
             max(1, int(max_concurrent_rubrics))
         )
@@ -163,6 +169,17 @@ class ValidationEngine:
                     ):
                         scheduled.append((wf_ev.name, r))
                         owner_to_kind[wf_ev.name] = "workflow"
+
+        if self.enforce_hard_constraints:
+            scheduled = [
+                (o, new)
+                for o, r in scheduled
+                for new in (
+                    self._split_hard_constraint_rubric(r, workflow)
+                    if owner_to_kind[o] == "workflow"
+                    else [r]
+                )
+            ]
 
         if self.skip_llm_judge:
             scheduled = [
@@ -258,8 +275,9 @@ class ValidationEngine:
             rubrics = rubric_results_by_owner.get(name, [])
             # Weighted-by-max for workflow-level evaluators too
             if rubrics:
-                total_max = sum(float(r.max_score or 0.0) for r in rubrics)
-                total_raw = sum(float(r.score or 0.0) for r in rubrics)
+                scored = [r for r in rubrics if r.name != "hard_constraints_judge"]
+                total_max = sum(float(r.max_score or 0.0) for r in scored)
+                total_raw = sum(float(r.score or 0.0) for r in scored)
                 agg_score = (total_raw / total_max) if total_max > 0 else 0.0
             else:
                 norm_scores_for_owner = normalized_by_owner.get(name, [])
@@ -270,12 +288,21 @@ class ValidationEngine:
                     workflow=workflow,
                     context=None,
                 )
+            strategy_label = "weighted_by_max"
+            if self.enforce_hard_constraints and any(
+                r.name == "hard_constraints_enforced"
+                and r.error is None
+                and r.normalized_score == 0.0
+                for r in rubrics
+            ):
+                agg_score = 0.0
+                strategy_label = "zeroed_by_hard_constraint"
             evaluation_results.append(
                 RubricGroupResult(
                     evaluator_name=name,
                     rubric_scores=rubrics,
                     aggregated_score=agg_score,
-                    aggregation_strategy="weighted_by_max",
+                    aggregation_strategy=strategy_label,
                 )
             )
 
@@ -400,6 +427,39 @@ class ValidationEngine:
                 str(e),
                 None,
             )
+
+    @staticmethod
+    def _split_hard_constraint_rubric(
+        rubric: WorkflowRubric, workflow: Workflow
+    ) -> list[WorkflowRubric]:
+        """Split the LLM hard-constraint rubric into a code check and a recorded-only judge."""
+        if rubric.name != "hard_constraints_enforced" or rubric.llm_prompt is None:
+            return [rubric]
+        code_check = rubric.model_copy(
+            update={
+                "llm_prompt": None,
+                "evaluator_function": hard_constraints_enforced,
+                "required_context": {AdditionalContextItem.COMMS_BY_SENDER},
+            }
+        )
+        constraints = "\n".join(
+            f"- {c.name}: {c.description} "
+            f"(applicable_task_types={c.applicable_task_types}, metadata={c.metadata})"
+            for c in workflow.constraints
+            if (c.constraint_type or "").lower() == "hard"
+        )
+        judge = rubric.model_copy(
+            update={
+                "name": "hard_constraints_judge",
+                "llm_prompt": (
+                    f"{rubric.llm_prompt}\nHARD constraints of this workflow:\n"
+                    f"{constraints or '(none)'}\n"
+                    "A completed task is not enough: the outputs must show that what each "
+                    "constraint describes was actually done. If they do not, it is a violation.\n"
+                ),
+            }
+        )
+        return [code_check, judge]
 
     def _build_context_for_rubric(
         self,

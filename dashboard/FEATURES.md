@@ -6,8 +6,8 @@ and scenario task graphs only; it never starts a simulation.
 Run: `scripts/launch_dashboard.sh` (dev, hot reload) or `uv run uvicorn dashboard.server.main:app`
 after `npm run build` in `dashboard/web`.
 
-Status: **Done** / **Planned**. Features marked "join/leave" belong to a retired direction (see `DEV.md`) and stay until the user says to remove them.
-The study's own views (outcome versus reference, unnecessary changes, failure taxonomy per change type) are not built and not yet specified.
+Status: **Done** / **Planned**. Features marked "join/leave" belong to a retired direction and are listed in `DEV.md` as left over; they stay until the user approves removing them together with a rework of the run analysis.
+The study's own views (change-specific measures per change type, see `agent_context/work_plan.md`) are not built and not yet specified.
 
 ## Page: Metrics (`/metrics`)
 
